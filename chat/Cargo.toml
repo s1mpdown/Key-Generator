@@ -1,0 +1,24 @@
+[package]
+name = "tiktok-live-chat"
+version = "0.1.0"
+edition = "2021"
+description = "Read-only TikTok LIVE chat/gift event types, parser interface and reconnect logic (unofficial Webcast push service)"
+license = "MIT"
+
+# Skeleton is std-only on purpose: it must drop into the workspace before the
+# transport/protobuf choices are made. Intended deps when wiring the real
+# client (see README.md "Next steps"):
+#
+# [dependencies]
+# tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
+# tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+# futures-util = "0.3"
+# reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip"] }
+# prost = "0.13"
+# flate2 = "1"            # gzip payloads in WebcastPushFrame
+# serde = { version = "1", features = ["derive"] }  # optional, for UI/stats export
+#
+# [build-dependencies]
+# prost-build = "0.13"    # vendored webcast .proto; check its AGPL terms first
+
+[dependencies]

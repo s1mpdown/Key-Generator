@@ -1,0 +1,27 @@
+[package]
+name = "tiktok-key-generator-gui"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.76"
+description = "Lightweight TikTok stream-key generator GUI (OBS pushes the video; this app only gets you the RTMP URL/key)"
+license = "MIT"
+
+[[bin]]
+name = "tiktok-key-generator"
+path = "src/main.rs"
+
+[dependencies]
+# egui/eframe chosen for lightness: immediate-mode, single small binary,
+# no webview / Electron, no scene/source/encoder machinery (this is NOT OBS).
+eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts"] }
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }
+serde_json = "1"
+sha2 = "0.10"
+rand = "0.8"
+open = "5"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
