@@ -78,12 +78,7 @@ impl StreamlabsBackend {
             .set("User-Agent", UA)
             .set("Accept", "*/*")
             .call()
-            .map_err(|e| {
-                BackendError(format!(
-                    "Streamlabs request failed: {}",
-                    sanitize(&e.to_string())
-                ))
-            })?;
+            .map_err(|e| http_error("Streamlabs request", e))?;
         resp.into_json().map_err(|_| {
             BackendError("Streamlabs returned non-JSON (API may have changed).".into())
         })
@@ -105,6 +100,51 @@ impl StreamlabsBackend {
                 .to_string(),
         };
         Ok(self.account.clone())
+    }
+}
+/// Surface the server's own error body (ureq hides it in Display), redacted.
+/// Streamlabs Desktop maps start-stream 422 to live-access denied/banned.
+fn http_error(context: &str, e: ureq::Error) -> BackendError {
+    match e {
+        ureq::Error::Status(code, resp) => {
+            let body = resp.into_string().unwrap_or_default();
+            let detail = serde_json::from_str::<serde_json::Value>(&body)
+                .ok()
+                .and_then(|v| {
+                    ["message", "error", "detail"]
+                        .iter()
+                        .find_map(|k| v[*k].as_str().map(str::to_owned))
+                        .or_else(|| {
+                            v["errors"].as_object().and_then(|o| {
+                                o.values().find_map(|x| {
+                                    x.as_str().map(str::to_owned).or_else(|| {
+                                        x.as_array()
+                                            .and_then(|a| a.first())
+                                            .and_then(|y| y.as_str())
+                                            .map(str::to_owned)
+                                    })
+                                })
+                            })
+                        })
+                })
+                .unwrap_or_default();
+            let detail: String = sanitize(&detail).chars().take(200).collect();
+            if code == 422 {
+                BackendError(format!(
+                    "{context} failed (422): TikTok live access denied for this account \
+                     (can_be_live=false matches). Check TikTok LIVE Manager / Streamlabs \
+                     TikTok access approval, then re-login. Server said: {detail}"
+                ))
+            } else if detail.is_empty() {
+                BackendError(format!("{context} failed: status code {code}"))
+            } else {
+                BackendError(format!("{context} failed ({code}): {detail}"))
+            }
+        }
+        other => BackendError(format!(
+            "{context} failed: {}",
+            sanitize(&other.to_string())
+        )),
     }
 }
 fn sanitize(s: &str) -> String {
@@ -259,8 +299,9 @@ impl StreamBackend for StreamlabsBackend {
         }
     }
     fn generate_stream_key(&mut self, form: &StreamSetupForm) -> BackendResult<StreamCredentials> {
-        // can_be_live is advisory only: upstream generator works for accounts
-        // where it reports false, so let TikTok/Streamlabs decide on start.
+        // Payload verified field-for-field vs Loukious Stream.py and Streamlabs
+        // Desktop tiktok.ts: title, device_platform=win32, category=game_mask_id
+        // ("" = Other), audience_type 0|1, multipart. 422 = access denied.
         let boundary = "----KeyGeneratorBoundary7MA4YWxkTrZu0gW";
         let mut body = Vec::new();
         for (k, val) in [
@@ -286,7 +327,7 @@ impl StreamBackend for StreamlabsBackend {
                 &format!("multipart/form-data; boundary={boundary}"),
             )
             .send_bytes(&body)
-            .map_err(|e| BackendError(format!("Go Live failed: {}", sanitize(&e.to_string()))))?;
+            .map_err(|e| http_error("Go Live", e))?;
         let v: serde_json::Value = resp
             .into_json()
             .map_err(|_| BackendError("Go Live returned non-JSON.".into()))?;
@@ -320,7 +361,7 @@ impl StreamBackend for StreamlabsBackend {
             .set("Authorization", &format!("Bearer {}", self.token()?))
             .set("User-Agent", UA)
             .send_bytes(&[])
-            .map_err(|e| BackendError(format!("End failed: {}", sanitize(&e.to_string()))))?;
+            .map_err(|e| http_error("End", e))?;
         let v: serde_json::Value = resp.into_json().unwrap_or(serde_json::Value::Null);
         if v["success"].as_bool() == Some(true) {
             self.stream_id = None;
