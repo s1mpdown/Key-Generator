@@ -259,9 +259,8 @@ impl StreamBackend for StreamlabsBackend {
         }
     }
     fn generate_stream_key(&mut self, form: &StreamSetupForm) -> BackendResult<StreamCredentials> {
-        if !self.account.can_be_live {
-            return err(format!("can_be_live is false (application_status: {}). TikTok LIVE access via Streamlabs not granted yet.", self.account.application_status));
-        }
+        // can_be_live is advisory only: upstream generator works for accounts
+        // where it reports false, so let TikTok/Streamlabs decide on start.
         let boundary = "----KeyGeneratorBoundary7MA4YWxkTrZu0gW";
         let mut body = Vec::new();
         for (k, val) in [

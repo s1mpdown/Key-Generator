@@ -8,7 +8,8 @@ Not an OBS clone: no scenes, sources, capture or encoder. OBS pushes the video.
    Unsigned exe — Windows SmartScreen may warn; choose More info → Run anyway.
 2. **Login with Streamlabs** — system browser opens, log in there
    (password/2FA never touch this app). Check it shows your TikTok handle
-   (e.g. `@412i_`) and `can_be_live: true`.
+   (e.g. `@412i_`). `can_be_live` is advisory only — Go Live stays enabled
+   even when it reports false; TikTok/Streamlabs decide on start.
    Requires Streamlabs TikTok LIVE access; this bypasses SE.Live's
    1,000-follower gate, it does not bypass Streamlabs/TikTok approval.
 3. Title it (put **Le Mans Ultimate** in the title — TikTok has no LMU game

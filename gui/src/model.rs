@@ -114,7 +114,7 @@ pub struct StreamSetupForm {
 impl Default for StreamSetupForm {
     fn default() -> Self {
         Self {
-            title: String::new(),
+            title: "Le Mans Ultimate endurance".to_owned(),
             topic: Topic::Gaming,
             game: Game::LeMansUltimate,
             client_mode: ClientMode::Obs,
@@ -375,7 +375,7 @@ impl AppState {
                             format!("Logged in as {} — can go live.", account.handle)
                         } else {
                             format!(
-                                "Logged in as {} but can_be_live=false (status: {}).",
+                                "Logged in as {} (can_be_live=false, status: {}) — Go Live still enabled, TikTok decides.",
                                 account.handle, account.application_status
                             )
                         });

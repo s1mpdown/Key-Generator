@@ -197,12 +197,11 @@ fn connection_card(ui: &mut egui::Ui, state: &mut AppState) {
                 .add_enabled(
                     state.form.title_valid()
                         && state.account.logged_in
-                        && state.account.can_be_live
                         && state.credentials.is_none()
                         && state.busy.is_none(),
                     generate,
                 )
-                .on_disabled_hover_text("Login, can_be_live, and a title required")
+                .on_disabled_hover_text("Login and a title required")
                 .clicked()
             {
                 state.generate_key();
